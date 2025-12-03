@@ -2,7 +2,7 @@ import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, createContext, useContext } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -16,7 +16,50 @@ import ChatBotScreen from './src/screens/ChatBotScreen';
 import DashboardScreen from './src/screens/DashboardScreen';
 import { ReportsProvider } from './src/state/ReportsContext';
 import { AuthProvider, useAuth } from './src/state/AuthContext';
-// import { LanguageProvider } from './src/screens/HomeScreen';
+import { LANGUAGES, translations } from './src/state/i18n';
+
+export const LanguageContext = createContext(null);
+
+export function LanguageProvider({ children }) {
+  const [lang, setLang] = useState('en');
+  const [error, setError] = useState(null);
+
+  const changeLang = (newLang) => {
+    try {
+      if (!translations[newLang]) {
+        throw new Error(`Language ${newLang} is not supported`);
+      }
+      setLang(newLang);
+      setError(null);
+    } catch (err) {
+      console.error('Language Change Error:', err);
+      setError(err.message);
+      // Fallback to English if there's an error
+      setLang('en');
+    }
+  };
+
+  return (
+    <LanguageContext.Provider 
+      value={{ 
+        lang, 
+        setLang: changeLang, 
+        t: translations[lang] || translations.en,
+        error,
+        clearError: () => setError(null),
+        availableLanguages: LANGUAGES 
+      }}
+    >
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useLang() {
+  const context = useContext(LanguageContext);
+  if (!context) throw new Error('useLang must be used within LanguageProvider');
+  return context;
+}
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -75,10 +118,12 @@ export default function App() {
   return (
     <AuthProvider>
       <ReportsProvider>
-        <NavigationContainer theme={DefaultTheme}>
-          <StatusBar style="auto" />
-          <RootNavigator />
-        </NavigationContainer>
+        <LanguageProvider>
+          <NavigationContainer theme={DefaultTheme}>
+            <StatusBar style="auto" />
+            <RootNavigator />
+          </NavigationContainer>
+        </LanguageProvider>
       </ReportsProvider>
     </AuthProvider>
   );

@@ -3,6 +3,8 @@ import { View, Text, TextInput, Image, StyleSheet, Alert, ScrollView, Pressable 
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useReports } from '../state/ReportsContext';
+import { sendReport, uploadImage, sendMultiReport } from '../services/api';
+import { useAuth } from '../state/AuthContext';
 
 export default function ReportUploadScreen({ navigation }) {
   const [description, setDescription] = useState('');
@@ -83,33 +85,49 @@ export default function ReportUploadScreen({ navigation }) {
     setLocation({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
   };
 
+  const { user } = useAuth();
+  
   const submit = async () => {
     if (!description) {
       Alert.alert('Missing description', 'Please describe the hazard.');
       return;
     }
-
+    if (!location) {
+      Alert.alert('Missing location', 'Please get your current location first.');
+      return;
+    }
     setIsSubmitting(true);
-    
     try {
-      const loc = location || { latitude: 0, longitude: 0 };
-      
-      // Only add to local state, do not send to backend
+      let imageUrl = imageUri;
+      // Optionally upload image to backend and get URL
+      // imageUrl = await uploadImage(imageUri);
+
+      // Prepare data for multi-report API
+      const reportPayload = {
+        text: description,
+        location: location,
+        image: imageUrl,
+        time: Date.now(),
+        latitude: location.latitude,
+        longitude: location.longitude
+      };
+      // Call multi-report API
+      await sendMultiReport(reportPayload);
+      // Add to local state
       addReport({
-        userName: 'you',
-        timestamp: Date.now(),
+        userName: user?.username || 'anonymous',
+        timestamp: reportPayload.time,
         description,
         eventType: 'Report',
         sentiment: 0,
-        location: loc,
-        media: imageUri ? { type: 'image', url: imageUri } : null,
+        location,
+        media: imageUrl ? { type: 'image', url: imageUrl } : null,
       });
-      
-      Alert.alert('Success', 'Your report has been submitted!');
+      Alert.alert('Success', 'Your report has been submitted successfully!');
       navigation.goBack();
-      
     } catch (error) {
-      Alert.alert('Error', `Failed to submit report: ${error.message}`);
+      console.error('Submit Error:', error);
+      Alert.alert('Error', 'Failed to submit report. Please try again later.');
     } finally {
       setIsSubmitting(false);
     }

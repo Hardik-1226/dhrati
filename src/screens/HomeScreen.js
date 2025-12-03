@@ -1,36 +1,29 @@
-import React, { useState, useContext, createContext } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Pressable, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Pressable, Image, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import { useReports } from '../state/ReportsContext';
-import { LANGUAGES, translations } from '../state/i18n';
+import { LANGUAGES } from '../state/i18n';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-
-const LanguageContext = createContext();
-
-export function LanguageProvider({ children }) {
-  const [lang, setLang] = useState('en');
-  return (
-    <LanguageContext.Provider value={{ lang, setLang }}>
-      {children}
-    </LanguageContext.Provider>
-  );
-}
-
-export function useLang() {
-  return useContext(LanguageContext);
-}
+import { useLang } from '../../App';
 
 export default function HomeScreen() {
   const navigation = useNavigation();
   const { reports = [], setRadiusFilter = () => {}, addRandomNearby = () => {} } = useReports() || {};
   const [showLangMenu, setShowLangMenu] = useState(false);
 
-  // Provide fallback values if context is not available
-  const langContext = useLang ? useLang() : { lang: 'en', setLang: () => {} };
-  const lang = langContext?.lang || 'en';
-  const setLang = langContext?.setLang || (() => {});
-  const t = translations[lang] || translations.en;
+  const { lang, setLang, t, error, clearError } = useLang();
+
+  // Show language error if any
+  useEffect(() => {
+    if (error) {
+      Alert.alert(
+        'Language Error',
+        error,
+        [{ text: 'OK', onPress: clearError }]
+      );
+    }
+  }, [error]);
 
   const applyNearby = async (radiusKm) => {
     const { status } = await Location.requestForegroundPermissionsAsync();

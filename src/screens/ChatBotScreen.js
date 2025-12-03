@@ -81,7 +81,7 @@ export default function ChatBotScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>🤖 Safety Assistant</Text>
+        <Text style={styles.headerTitle}> Safety Assistant</Text>
         <Text style={styles.headerSubtitle}>Your ocean safety guide</Text>
       </View>
       
